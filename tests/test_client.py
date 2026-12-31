@@ -12,7 +12,7 @@ from unittest import mock
 import captchafox
 from captchafox import CaptchaFoxClient, Passed, Rejected, VerificationUnavailableError
 
-from .local_siteverify import LocalSiteverify
+from .local_siteverify import LocalSiteverify, refusing_endpoint
 from .support import bounded, formatted, raised
 
 SECRET = "ok_11111111000000001111111100000000"
@@ -174,6 +174,25 @@ class AnswersTest(unittest.TestCase):
         for status in (201, 204, 302):
             with self.subTest(status), LocalSiteverify.answering(status, '{"success":true}') as server:
                 self.assert_unavailable(server)
+
+    def test_the_error_gives_the_http_status_of_an_answer_other_than_200(self) -> None:
+        for status in (302, 429, 503):
+            with self.subTest(status), LocalSiteverify.answering(status, '{"success":true}') as server:
+                self.assertEqual(status, raised(lambda: client_of(server).verify("token")).http_status)
+
+    def test_the_error_gives_the_http_status_whatever_becomes_of_the_body(self) -> None:
+        answer = "HTTP/1.1 429 Too Many Requests\r\nContent-Length: 40\r\n\r\n{}"
+        with LocalSiteverify.raw(answer) as cut_off, LocalSiteverify.stalling(429, "{") as late:
+            for server in (cut_off, late):
+                self.assertEqual(429, raised(lambda: client_of(server, 1.0).verify("token")).http_status)
+
+    def test_the_error_gives_no_http_status_without_such_an_answer(self) -> None:
+        with LocalSiteverify.answering(200, "{}") as server:
+            self.assertIsNone(raised(lambda: client_of(server).verify("token")).http_status)
+
+        client = CaptchaFoxClient(SECRET, 2.0)
+        client._endpoint = refusing_endpoint()
+        self.assertIsNone(raised(lambda: client.verify("token")).http_status)
 
     def test_an_answer_that_is_no_valid_http_cannot_be_evaluated(self) -> None:
         answers = {

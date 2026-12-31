@@ -45,3 +45,8 @@ class PublicInterfaceTest(unittest.TestCase):
         self.assertTrue(passed)
         self.assertEqual("passed:  ", describe(Passed()))
         self.assertEqual("rejected: timeout-or-duplicate", describe(rejected))
+
+        unavailable = VerificationUnavailableError("siteverify answered with HTTP status 429", http_status=429)
+        self.assertEqual("siteverify answered with HTTP status 429", str(unavailable))
+        self.assertEqual(429, unavailable.http_status)
+        self.assertIsNone(VerificationUnavailableError("siteverify could not be reached").http_status)

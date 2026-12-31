@@ -86,6 +86,9 @@ than 200, or with a body that is no valid answer, `verify` raises `VerificationU
 whether the form passes then: letting it through keeps your forms available during an outage, rejecting it keeps them
 protected. Tokens that CaptchaFox rejects are always `Rejected`.
 
+`http_status` of the error is the HTTP status when it was not 200, otherwise `None`. A 429 is a rate limit, no outage:
+reject the form then, since a visitor who sends many requests can cause it.
+
 ### Log
 
 The library logs nothing. The messages of its exceptions never contain the secret key.
