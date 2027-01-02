@@ -48,6 +48,11 @@ class VerificationUnavailableError(Exception):
     passes then is the caller's decision. The message never contains the secret key.
     """
 
+    def __init__(self, *args: object, http_status: int | None = None) -> None:
+        super().__init__(*args)
+        #: The HTTP status siteverify answered with when it was not 200, such as 429 for a rate limit, otherwise None.
+        self.http_status = http_status
+
 
 class CaptchaFoxClient:
     """Verifies tokens of the CaptchaFox widget with the secret key of a site. Create it once and reuse it; it is
@@ -114,7 +119,9 @@ class CaptchaFoxClient:
             try:
                 response.begin()
                 if response.status != 200:
-                    raise VerificationUnavailableError(f"siteverify answered with HTTP status {response.status}")
+                    raise VerificationUnavailableError(
+                        f"siteverify answered with HTTP status {response.status}", http_status=response.status
+                    )
 
                 return response.read()
             finally:
